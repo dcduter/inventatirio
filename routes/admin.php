@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\WarehouseController;
 use App\Http\Controllers\Admin\PurchaseOrderController;
 use App\Http\Controllers\Admin\PurchaseController;
+use App\Http\Controllers\Admin\QuoteController;
 use App\Models\Category;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +53,7 @@ Route::resource('warehouses', WarehouseController::class)->except('show');
 
 //ruta para VENTAS
 Route::resource('customers', CustomerController::class)->except(['show']);
+Route::resource('quotes', QuoteController::class)->only(['index', 'create']);
 
 // ruta para COMPRAS
 Route::resource('suppliers', SupplierController::class)->except(['show']);

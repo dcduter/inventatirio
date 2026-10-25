@@ -68,6 +68,8 @@
                 'admin.suppliers.*',
                 'admin.purchase-orders.*',
                 'admin.purchases.*',
+                'admin.quotes.*',
+
             ]),
             'submenu' => [
 
@@ -116,8 +118,8 @@
 
                 [
                     'name' => 'Cotizaciones',
-                    'href' => '',
-                    'active' => false
+                    'href' => route('admin.quotes.index'),
+                    'active' => request()->routeIs('admin.quotes.*')
                 ],
                 
                 [
