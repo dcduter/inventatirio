@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\WarehouseController;
 use App\Http\Controllers\Admin\PurchaseOrderController;
+use App\Http\Controllers\Admin\PurchaseController;
 use App\Models\Category;
 use Illuminate\Support\Facades\Route;
 
@@ -56,7 +57,8 @@ Route::resource('customers', CustomerController::class)->except(['show']);
 Route::resource('suppliers', SupplierController::class)->except(['show']);
 // ordenes de compra
 Route::resource('purchase-orders', PurchaseOrderController::class)->only(['index', 'create']);
-
+//compras
+Route::resource('purchases', PurchaseController::class)->only(['index', 'create']);
 
 // ruta para imagenes 
 Route::delete('images/{image}', [ImageController::class, 'destroy'])->name('images.destroy');

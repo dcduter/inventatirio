@@ -2,9 +2,10 @@
 
 namespace App\Livewire\Admin\Datatables;
 
+use App\Models\PurchaseOrder;
+use Illuminate\Database\Eloquent\Builder; // Cambio por IA: Importación de Builder para evitar error de compatibilidad
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\PurchaseOrder;
 
 class PurchaseOrderTable extends DataTableComponent
 {
@@ -35,8 +36,6 @@ class PurchaseOrderTable extends DataTableComponent
             Column::make("Razon Social", "supplier.name")
                 ->sortable(),
             Column::make("Total", "total")
-                ->sortable(),
-            Column::make("Total", "total")
                 ->sortable()
                 ->format(fn($value) => '$ ' . number_format($value, 2, ',', '.' )),
             Column::make('Acciones')
@@ -48,4 +47,13 @@ class PurchaseOrderTable extends DataTableComponent
             
         ];
     }
+    
+    
+    public function builder(): Builder
+    {
+        return PurchaseOrder::query()
+                      ->with(['supplier']);
+
+    }
+    
 }

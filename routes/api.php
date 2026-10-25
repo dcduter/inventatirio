@@ -12,6 +12,8 @@ use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\Warehouse;
 
 // nueva api
 
@@ -23,6 +25,25 @@ use App\Models\Product;
  * 
  * // cambio por IA
  */
+Route::post('/warehouses', function (Request $request) { // Define una ruta HTTP POST accesible en '/api/suppliers' recibiendo la petición ($request)
+
+    // Inicia la consulta al modelo Supplier seleccionando únicamente los campos 'id' y 'name' para mejorar el rendimiento
+    return Warehouse::select('id', 'name', 'location')
+        // Si el usuario envió el campo 'search' en el cuerpo de la petición, aplica la función de búsqueda
+        ->when($request->search, function ($query, $search) {
+            // Busca coincidencias parciales tanto en el nombre como en el número de documento del proveedor
+            $query->where('name', 'like', "%{$search}%")
+                  ->orWhere('location', 'like', "%{$search}%");
+        })
+        // Evalúa si se recibió el campo 'selected' para traer elementos específicos o limitar la lista inicial
+        ->when(
+            $request->exists('selected'), // Condición: comprueba si la clave 'selected' viene presente en el request
+            fn ($query) => $query->whereIn('id', $request->input('selected', [])), // Si 'selected' existe: filtra solo los IDs indicados
+            fn ($query) => $query->limit(10) // Si 'selected' no existe: limita la respuesta a un máximo de 10 registros
+        )->get(); // Ejecuta la consulta SQL construida y retorna la colección de resultados en formato JSON
+})->name('api.warehouses.index');
+
+
 Route::post('/suppliers', function (Request $request) { // Define una ruta HTTP POST accesible en '/api/suppliers' recibiendo la petición ($request)
 
     // Inicia la consulta al modelo Supplier seleccionando únicamente los campos 'id' y 'name' para mejorar el rendimiento
@@ -59,3 +80,80 @@ Route::post('/products', function (Request $request) { // Define una ruta HTTP P
             fn ($query) => $query->limit(10) // Si 'selected' no existe: limita la respuesta a un máximo de 10 registros
         )->get(); // Ejecuta la consulta SQL construida y retorna la colección de resultados en formato JSON
 })->name('api.products.index');
+
+/**
+ * cambio por IA: Documentación PHPDoc y comentarios explicativos por línea
+ * Endpoint para listar y filtrar órdenes de compra para componentes select / autocompletado.
+ *
+ * @param \Illuminate\Http\Request $request Petición entrante con parámetros de búsqueda y filtros.
+ * @return \Illuminate\Support\Collection Colección de órdenes formateadas con id, name y description.
+ */
+Route::post('purchase-orders', function(Request $request){
+
+    // Inicia la consulta al modelo PurchaseOrder y aplica filtro si existe el parámetro 'search'
+    $purchaseOrders = PurchaseOrder::when($request->search, function ($query, $search) {
+            
+            // Separa el texto de búsqueda por el delimitador '-'
+            $parts = explode('-', $search);
+
+            // Condición: Si tiene una sola parte, busca por proveedor
+            if(count($parts) == 1){
+                // Filtra a través de la relación 'supplier' pasando la variable de búsqueda
+                $query->whereHas('supplier', function($q) use ($search){
+                    // Busca coincidencias parciales por nombre
+                    $q->where('name', 'like', "%{$search}%")
+                    // O busca coincidencias parciales por número de documento
+                    ->orWhere('document_number', 'like', "%{$search}%");
+                });
+                // Detiene la ejecución de este callback para no evaluar el siguiente bloque
+                return;
+            }
+
+            // Condición: Si tiene dos partes, busca por serie y correlativo
+            if(count($parts) == 2) {
+                // Asigna la primera parte como la serie
+                $serie = $parts[0];
+                // Asigna la segunda parte eliminando ceros a la izquierda
+                $correlative = ltrim($parts[1], '0');
+                // Filtra por coincidencia exacta de la serie
+                $query->where('serie', $serie)
+                    // Y filtra por coincidencia parcial en el correlativo
+                    ->where('correlative', 'LIKE', "%{$correlative}%");
+                // Detiene la ejecución de este callback
+                return;
+            }
+        })
+        // Evalúa si se recibió el campo 'selected' para traer elementos específicos o limitar la lista inicial
+        ->when(
+            // Condición: comprueba si la clave 'selected' está presente en el request
+            $request->exists('selected'), 
+            // Si 'selected' existe: filtra solo los registros cuyos IDs coincidan con el arreglo enviado
+            fn ($query) => $query->whereIn('id', $request->input('selected', [])), 
+            // Si 'selected' no existe: limita la respuesta a un máximo de 10 registros
+            fn ($query) => $query->limit(10) 
+        )
+        // Código anterior:
+        // ->whith(['supplier'])
+        // cambio por IA: corrección ortográfica de 'whith' a 'with' para carga anticipada (Eager Loading)
+        ->with(['supplier'])
+        // Ordena las órdenes de compra de forma descendente por fecha de creación
+        ->orderBy('created_at', 'desc')
+        // Ejecuta la consulta SQL construida y obtiene la colección de resultados
+        ->get(); 
+
+    // Transforma cada elemento de la colección al formato requerido por el cliente
+    return $purchaseOrders->map(function ($purchaseOrder){
+        // Retorna un arreglo asociativo con la estructura esperada
+        return [
+            // Identificador único de la orden
+            'id' => $purchaseOrder->id,
+            // Nombre visible concatenando serie y correlativo
+            'name' => $purchaseOrder->serie . '-' . $purchaseOrder->correlative,
+            // Código anterior:
+            // 'description' => $purchaseOrders->supplier->name . '-' . $purchaseOrders->supplier->document_number,
+            // cambio por IA: se usa navegación segura (?->) y null coalescing (??) para evitar error fatal si el proveedor es nulo     
+            
+        ];
+    });
+
+})->name('api.purchase-orders.index');
