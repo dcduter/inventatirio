@@ -13,14 +13,19 @@ class Sale extends Model
         'correlative',
         'date',
         'quote_id',
-        'costumer_id',
+        'customer_id',
         'warehouse_id',
         'total',
         'observation',
     ];
 
-        // Relacion una a muchas inversa
-    public function Customer(){
+    // cambio por IA: conversión de fecha
+    protected $casts = [
+        'date' => 'datetime',
+    ];
+
+    // Relacion una a muchas inversa
+    public function customer(){
         return $this->belongsTo(Customer::class);
     }
 

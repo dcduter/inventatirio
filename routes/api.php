@@ -15,6 +15,7 @@ use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Warehouse;
 use App\Models\Customer;
+use App\Models\Quote;
 
 // nueva api
 
@@ -177,3 +178,52 @@ Route::post('purchase-orders', function(Request $request){
     });
 
 })->name('api.purchase-orders.index');
+
+// cambio por IA: Endpoint para buscar cotizaciones asociadas a clientes
+Route::post('quotes', function(Request $request){
+
+    // Inicia la consulta al modelo Quote y aplica filtro si existe el parámetro 'search'
+    $quotes = Quote::when($request->search, function ($query, $search) {
+            
+            // Separa el texto de búsqueda por el delimitador '-'
+            $parts = explode('-', $search);
+
+            // Condición: Si tiene una sola parte, busca por cliente
+            if(count($parts) == 1){
+                // Filtra a través de la relación 'customer' pasando la variable de búsqueda
+                $query->whereHas('customer', function($q) use ($search){
+                    // Busca coincidencias parciales por nombre o documento
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('document_number', 'like', "%{$search}%");
+                });
+                return;
+            }
+
+            // Condición: Si tiene dos partes, busca por serie y correlativo
+            if(count($parts) == 2) {
+                $serie = $parts[0];
+                $correlative = ltrim($parts[1], '0');
+                $query->where('serie', $serie)
+                    ->where('correlative', 'LIKE', "%{$correlative}%");
+                return;
+            }
+        })
+        ->when(
+            $request->exists('selected'), 
+            fn ($query) => $query->whereIn('id', $request->input('selected', [])), 
+            fn ($query) => $query->limit(10) 
+        )
+        ->with(['customer'])
+        ->orderBy('created_at', 'desc')
+        ->get(); 
+
+    // Transforma cada elemento al formato requerido por el select
+    return $quotes->map(function ($quote){
+        return [
+            'id' => $quote->id,
+            'name' => $quote->serie . '-' . $quote->correlative,
+            'description' => ($quote->customer?->name ?? '') . ($quote->customer?->document_number ? ' - ' . $quote->customer->document_number : ''),
+        ];
+    });
+
+})->name('api.quotes.index');

@@ -26,7 +26,7 @@ return new class extends Migration
                 ->constrained()
                 ->onDelete('cascade');
 
-            $table->foreignId('costumer_id')
+            $table->foreignId('customer_id')
                 ->constrained()
                 ->onDelete('cascade');
 

@@ -18,7 +18,7 @@ return new class extends Migration
             $table->integer('correlative');
             $table->timestamp('date')
                 ->useCurrent();
-            $table->foreignId('costumer_id')
+            $table->foreignId('customer_id')
                 ->constrained()
                 ->onDelete('cascade');
             $table->decimal('total',10,2);

@@ -68,7 +68,7 @@
                 'admin.suppliers.*',
                 'admin.purchase-orders.*',
                 'admin.purchases.*',
-                'admin.quotes.*',
+              
 
             ]),
             'submenu' => [
@@ -107,7 +107,11 @@
         [
             'name' => 'Ventas',
             'icon' => 'fa-solid fa-cash-register',
-            'active' => false,
+            'active' => request()->routeIs([
+                'admin.customers.*',
+                'admin.quotes.*',
+                'admin.sales.*',
+            ]),
             'submenu' => [
                 [
                     'name' => 'Clientes',
@@ -124,8 +128,8 @@
                 
                 [
                     'name' => 'Ventas',
-                    'href' => '',
-                    'active' => false
+                    'href' => route('admin.sales.index'),
+                    'active' => request()->routeIs('admin.sales.*')
                 ],
                 
              /*    [
