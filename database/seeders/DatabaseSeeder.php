@@ -31,13 +31,15 @@ class DatabaseSeeder extends Seeder
         User::factory()->create([
             'name' => 'Juan',
             'email' => 'juan@correo.com',
-            'password' => bcrypt('12345678')
+            'password' => bcrypt('12345678'),
         ]);
 
         $this->call([
             IdentitySeeder::class,
             categorySeeder::class,
             WarehouseSeeder::class,
+            ReasonSeeder::class,
+            /* minuto 10 */
         ]);
 
         Customer::factory(50)->create();

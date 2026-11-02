@@ -17,6 +17,20 @@ class Movement extends Model
         'observation',
         'reason_id',
     ];
+
+    protected $casts = [
+        'date' => 'datetime'
+    ];
+
+    // uno a muchos inversa
+    public function warehouse() {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    // uno a muchos inversa
+    public function reason() {
+        return $this->belongsTo(Reason::class);
+    }
         // Relacion muchos a muchos polimorfica
     public function products (){
 
