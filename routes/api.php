@@ -18,6 +18,7 @@ use App\Models\Customer;
 use App\Models\Quote;
 use App\Models\Reason;
 
+
 // nueva api
 
 /**
@@ -37,6 +38,10 @@ Route::post('/warehouses', function (Request $request) { // Define una ruta HTTP
             // Busca coincidencias parciales tanto en el nombre como en el número de documento del proveedor
             $query->where('name', 'like', "%{$search}%")
                   ->orWhere('location', 'like', "%{$search}%");
+        })
+        // filtra para que no se repita el almacen de origen con el de destino
+        ->when($request->origin_warehouse_id, function ($query, $origin_warehouse_id) {
+            $query->where('id', '!=', $origin_warehouse_id);
         })
         // Evalúa si se recibió el campo 'selected' para traer elementos específicos o limitar la lista inicial
         ->when(

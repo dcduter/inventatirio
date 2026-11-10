@@ -58,6 +58,16 @@ class MovementCreate extends Component
         $this->correlative = Movement::max('correlative') + 1;
     }
 
+    // no hace falta porque se usa wire:key en el blade
+    // public function updated($property, $value)
+    // {
+    //     // se activa cada vez que cambia el valor de una propiedad
+    //     if($property == 'type'){
+    //         $this->reset('reason_id');
+    //     }
+        
+    // }
+
     public function addProduct()
     {
         // validacion que exista el producto

@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\PurchaseController;
 use App\Http\Controllers\Admin\QuoteController;
 use App\Http\Controllers\Admin\SaleController;
 use App\Http\Controllers\Admin\MovementController;
+use App\Http\Controllers\Admin\TransferController; // cambio por IA: Importar TransferController
 use App\Models\Category;
 use Illuminate\Support\Facades\Route;
 
@@ -67,6 +68,7 @@ Route::resource('purchases', PurchaseController::class)->only(['index', 'create'
 
 // ruta para movimientos
 Route::resource('movements', MovementController::class)->only(['index', 'create']);
+Route::resource('transfers', TransferController::class)->only(['index', 'create']);
 
 // ruta para imagenes 
 Route::delete('images/{image}', [ImageController::class, 'destroy'])->name('images.destroy');

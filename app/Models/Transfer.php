@@ -17,6 +17,11 @@ class Transfer extends Model
         'destination_warehouse_id',
     ];
 
+    // cambio por IA: Casteo automático del campo fecha a datetime
+    protected $casts = [
+        'date' => 'datetime',
+    ];
+
     // Relacion uno a muchos inversa
     public function originWarehouse(){
         return $this->belongsTo(Warehouse::class, 'origin_warehouse_id');
