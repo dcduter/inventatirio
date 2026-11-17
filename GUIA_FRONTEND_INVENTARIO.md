@@ -47,7 +47,7 @@ graph TD
 
 ## 🏛️ 2. Jerarquía de Componentes y Vistas Blade
 
-Cada módulo administrativo (`categories`, `products`, `customers`, `suppliers`, `warehouses`) sigue la misma estructura estandarizada en [resources/views/admin/](file:///c:/wamp64/www/laravel/inventatirio/resources/views/admin):
+Los módulos administrativos siguen la estructura estandarizada en [resources/views/admin/](file:///c:/wamp64/www/laravel/inventatirio/resources/views/admin) y [resources/views/livewire/admin/](file:///c:/wamp64/www/laravel/inventatirio/resources/views/livewire/admin):
 
 ```text
 resources/views/admin/
@@ -55,7 +55,13 @@ resources/views/admin/
 ├── products/            # Incluye Dropzone para fotos y vistas CRUD
 ├── customers/           # Incluye selector de tipo de documento
 ├── suppliers/           # Incluye selector de tipo de documento
-└── warehouses/          # Gestión de almacenes físicos
+├── warehouses/          # Gestión de almacenes físicos
+├── purchase-orders/     # Listado y contenedor de creación con Livewire
+├── purchases/           # Recepción de compras e ingreso a almacén
+├── quotes/              # Cotizaciones comerciales
+├── sales/               # Ventas y facturación directa o desde cotización
+├── movements/           # Movimientos manuales de inventario (Entrada / Salida)
+└── transfers/           # Transferencias entre dos almacenes
 ```
 
 ### A. Anatomía de una Vista Index con Datatable Livewire
@@ -105,6 +111,44 @@ resources/views/admin/
     @endpush
 </x-admin-layout>
 ```
+
+### B. Patrón de Formularios Transaccionales Reactivos (Livewire 3 + Alpine.js + WireUI)
+Los formularios de creación (`PurchaseOrderCreate`, `PurchaseCreate`, `QuoteCreate`, `SaleCreate`, `MovementCreate`, `TransferCreate`) combinan lo mejor de Livewire y Alpine.js:
+
+1. **Estado compartido con `@entangle`**:
+   ```javascript
+   x-data="{
+       products: @entangle('products'),
+       total: @entangle('total'),
+       removeProduct(index) {
+           this.products.splice(index, 1);
+       },
+       init() {
+           this.$watch('products', (newProducts) => {
+               let total = 0;
+               newProducts.forEach(p => total += (p.quantity * p.price));
+               this.total = total;
+           });
+       }
+   }"
+   ```
+2. **Cálculo ultra-rápido en cliente**: La edición de cantidades y precios se enlaza mediante `x-model="product.quantity"` y calcula subtotales en tiempo real sin latencia de red.
+3. **Selects Asíncronos con Parámetros Reactivos (`wire:key`)**:
+   ```blade
+   {{-- Select dependiente que se recarga automáticamente al cambiar el origen --}}
+   <x-wire-select 
+       wire:key="destination-warehouse-{{ $origin_warehouse_id }}"
+       label="Almacén Destino" 
+       wire:model="destination_warehouse_id" 
+       :async-data="[
+           'api' => route('api.warehouses.index'),
+           'method' => 'POST',
+           'params' => ['origin_warehouse_id' => $origin_warehouse_id]
+       ]"
+       option-value="id"
+       option-label="name"
+   />
+   ```
 
 ---
 

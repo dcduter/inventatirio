@@ -4,7 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Product;
 use App\Models\Purchase;
-
+use App\Models\Inventory;
 use App\Models\PurchaseOrder;
 use Livewire\Component;
 
@@ -185,13 +185,56 @@ class PurchaseCreate extends Component
         // Cambio por IA: comentarios explicativos sobre la asociación polimórfica en la tabla pivote
         foreach ($this->products as $product) {
             // Asocia el producto con la orden de compra insertando un registro en la tabla intermedia (productables)
-            $purchase->products()->attach($product['id'], [
-                'quantity' => $product['quantity'],                     // Cantidad comprada del producto
-                'price'    => $product['price'],                        // Precio unitario de compra
-                'subtotal' => $product['quantity'] * $product['price'], // Subtotal (cantidad * precio)
-            ]);  
-        }
+                    $purchase->products()->attach($product['id'], [
+                        'quantity' => $product['quantity'],                     // Cantidad comprada del producto
+                        'price'    => $product['price'],                        // Precio unitario de compra
+                        'subtotal' => $product['quantity'] * $product['price'], // Subtotal (cantidad * precio)
+                    ]);  
+                
+                /*              KARDEX                   */
+                $lastRecord = Inventory::where('product_id', $product['id']) // filtrado por el producto
+                    ->where('warehouse_id', $this->warehouse_id) // filtrar por producto y almacen
+                    ->latest('id') // se ordena por el id
+                    ->first();     // obtener el ultimo registro
+        
+                $lastQuantityBalance = $lastRecord?->quantity_balance ?? 0;  // pregunta si no el null si no le asigna el valor de 0
+                $lastTotalBalance = $lastRecord?->total_balance ?? 0; // 
 
+                $newQuantityBalance = $lastQuantityBalance + $product['quantity'];
+                $newTotalBalance = $lastTotalBalance + ($product['quantity'] * $product['price']);
+                $newCostBalance =  $newTotalBalance / $newQuantityBalance;
+
+                // Inventory::create([
+                //     'detail' => 'compra',
+                //     'quantity_in' => $product['quantity'],
+                //     'cost_in' => $product['price'],
+                //     'total_in' => $product['quantity'] * $product['price'],
+                //     'quantity_balance' => $newQuantityBalance,
+                //     'cost_balance' => $newCostBalance,
+                //     'total_balance' => $newTotalBalance,
+                //     'product_id' => $product ['id'],
+                //     'warehouse_id' => $this->warehouse_id,
+                //     'inventoryable_type' => Purchase::class,        // Type of the parent model (Purchase)
+                //     'inventoryable_id' => $purchase->id,    
+
+                    
+                      
+                // ]);
+
+                $purchase->inventories()->create([
+                    'detail' => 'compra',
+                    'quantity_in'=> $product['quantity'],
+                    'cost_in' => $product['price'],
+                    'total_in' => $product['quantity'] * $product['price'],
+                    'quantity_balance' => $newQuantityBalance,
+                    'cost_balance' => $newCostBalance,
+                    'total_balance' => $newTotalBalance,
+                    'product_id' => $product['id'],
+                    'warehouse_id' => $this->warehouse_id,
+
+                ]);
+     } 
+    
         // sesion flash
         session()->flash('swal',[
             'icon' => 'success',
@@ -205,3 +248,4 @@ class PurchaseCreate extends Component
         return view('livewire.admin.purchase-create');
     }
 }
+/* munito 15 */

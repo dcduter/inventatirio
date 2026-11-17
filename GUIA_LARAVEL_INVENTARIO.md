@@ -19,14 +19,21 @@ flowchart TD
         Swal["SweetAlert2 (Notificaciones Flash y Modales de Confirmación)"]
     end
 
-    subgraph Enrutamiento["🛣️ Capa de Enrutamiento (routes/admin.php)"]
+    subgraph Enrutamiento["🛣️ Capa de Enrutamiento (routes/admin.php y routes/api.php)"]
         R_Cat["Resource: /admin/categories"]
         R_Prod["Resource: /admin/products"]
         R_Drop["POST: /admin/products/{product}/dropzone"]
         R_Cust["Resource: /admin/customers"]
         R_Supp["Resource: /admin/suppliers"]
         R_Ware["Resource: /admin/warehouses"]
+        R_PO["Resource: /admin/purchase-orders (index, create)"]
+        R_Pur["Resource: /admin/purchases (index, create)"]
+        R_Quo["Resource: /admin/quotes (index, create)"]
+        R_Sale["Resource: /admin/sales (index, create)"]
+        R_Mov["Resource: /admin/movements (index, create)"]
+        R_Trans["Resource: /admin/transfers (index, create)"]
         R_Img["DELETE: /admin/images/{image}"]
+        R_Api["APIs WireUI: /api/warehouses, /api/suppliers, /api/products, /api/customers, /api/reasons..."]
     end
 
     subgraph Controladores["🎮 Capa de Controladores (app/Http/Controllers/Admin/)"]
@@ -35,6 +42,12 @@ flowchart TD
         C_Cust["CustomerController"]
         C_Supp["SupplierController"]
         C_Ware["WarehouseController"]
+        C_PO["PurchaseOrderController"]
+        C_Pur["PurchaseController"]
+        C_Quo["QuoteController"]
+        C_Sale["SaleController"]
+        C_Mov["MovementController"]
+        C_Trans["TransferController"]
         C_Img["ImageController"]
     end
 
@@ -46,6 +59,13 @@ flowchart TD
         M_Ware[("Warehouse")]
         M_Ident[("Identity")]
         M_Img[("Image (Polimórfico)")]
+        M_PO[("PurchaseOrder")]
+        M_Pur[("Purchase")]
+        M_Quo[("Quote")]
+        M_Sale[("Sale")]
+        M_Mov[("Movement")]
+        M_Reas[("Reason")]
+        M_Trans[("Transfer")]
         M_Pable[("Productable (Pivote Polimórfico)")]
         M_Inv[("Inventory (Kardex)")]
     end
@@ -220,25 +240,45 @@ A continuación se muestra el mapa de los modelos implementados en [app/Models/]
 | :--- | :--- | :--- | :--- |
 | [`Identity`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Identity.php) | `identities` | `hasMany(Customer)`, `hasMany(Supplier)` | Tipos de documento oficiales (DNI, Pasaporte, RUC, etc.). |
 | [`Category`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Category.php) | `categories` | `hasMany(Product)` | Clasificación lógica de productos en el catálogo. |
-| [`Product`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Product.php) | `products` | `belongsTo(Category)`, `morphMany(Image)`, `hasMany(Inventory)`, `hasMany(Productable)`, `morphedByMany(PurchaseOrder)`, `morphedByMany(Quote)` | Ítem comercial con control de precio, SKU, barcode e imágenes. |
+| [`Product`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Product.php) | `products` | `belongsTo(Category)`, `morphMany(Image)`, `hasMany(Inventory)`, `hasMany(Productable)`, `morphedByMany(PurchaseOrder)`, `morphedByMany(Quote)`, `morphedByMany(Purchase)`, `morphedByMany(Sale)`, `morphedByMany(Movement)`, `morphedByMany(Transfer)` | Ítem comercial con control de precio, SKU, barcode e imágenes. |
 | [`Customer`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Customer.php) | `customers` | `belongsTo(Identity)`, `hasMany(Quote)`, `hasMany(Sale)` | Clientes destinatarios de cotizaciones y ventas. |
 | [`Supplier`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Supplier.php) | `suppliers` | `belongsTo(Identity)`, `hasMany(PurchaseOrder)`, `hasMany(Purchase)` | Proveedores emisores de órdenes de compra y compras. |
-| [`Warehouse`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Warehouse.php) | `warehouses` | `hasMany(Inventory)` | Almacenes físicos donde se custodia y distribuye la mercancía. |
+| [`Warehouse`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Warehouse.php) | `warehouses` | `hasMany(Inventory)`, `hasMany(Movement)`, `hasMany(Transfer)` | Almacenes físicos donde se custodia y distribuye la mercancía. |
 | [`Image`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Image.php) | `images` | `morphTo(imageable)` | Fotos subidas al disco `public` vinculadas polimórficamente a productos. |
+| [`PurchaseOrder`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/PurchaseOrder.php) | `purchase_orders` | `belongsTo(Supplier)`, `morphToMany(Product)` | Órdenes de compra generadas para abastecimiento previo. |
+| [`Purchase`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Purchase.php) | `purchases` | `belongsTo(Supplier)`, `belongsTo(Warehouse)`, `morphToMany(Product)` | Facturas/compras directas que ingresan mercancía a un almacén. |
+| [`Quote`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Quote.php) | `quotes` | `belongsTo(Customer)`, `morphToMany(Product)` | Cotizaciones comerciales para clientes. |
+| [`Sale`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Sale.php) | `sales` | `belongsTo(Customer)`, `belongsTo(Warehouse)`, `morphToMany(Product)` | Ventas efectuadas y despacho de mercancía desde almacén. |
+| [`Movement`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Movement.php) | `movements` | `belongsTo(Warehouse)`, `belongsTo(Reason)`, `morphToMany(Product)` | Movimientos manuales de ingreso (1) o salida (2) por motivos. |
+| [`Reason`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Reason.php) | `reasons` | `hasMany(Movement)` | Motivos catalogados para entradas o salidas de inventario. |
+| [`Transfer`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Transfer.php) | `transfers` | `belongsTo(Warehouse, origin)`, `belongsTo(Warehouse, destination)`, `morphToMany(Product)` | Transferencias directas de mercancía entre dos almacenes. |
+| [`Productable`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Productable.php) | `productables` | `belongsTo(Product)`, `morphTo(productable)` | Tabla pivote polimórfica que guarda ítems, cantidades y precios. |
+| [`Inventory`](file:///c:/wamp64/www/laravel/inventatirio/app/Models/Inventory.php) | `inventories` | `belongsTo(Product)`, `belongsTo(Warehouse)` | Libro Kardex: trazabilidad de entradas, salidas y saldos físicos/valorizados. |
 
 ---
 
-## 📦 4. Detalle de los 5 Módulos CRUD Completados
+## 📦 4. Detalle de los Módulos del Sistema
 
-Todos los módulos se gestionan desde el panel administrativo con la convención RESTful estándar de Laravel en [routes/admin.php](file:///c:/wamp64/www/laravel/inventatirio/routes/admin.php):
+Todos los módulos se gestionan desde el panel administrativo en [routes/admin.php](file:///c:/wamp64/www/laravel/inventatirio/routes/admin.php) y se apoyan en endpoints AJAX en [routes/api.php](file:///c:/wamp64/www/laravel/inventatirio/routes/api.php):
 
-| Módulo | Controlador | Datatable Livewire | Vistas Blade | Reglas de Protección al Eliminar (`destroy`) |
+### A. Catálogos y Entidades Base
+| Módulo | Controlador | Datatable Livewire | Formulario / Vistas | Reglas de Protección al Eliminar (`destroy`) |
 | :--- | :--- | :--- | :--- | :--- |
 | **Categorías** | [`CategoryController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/CategoryController.php) | [`CategoryTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/CategoryTable.php) | [`resources/views/admin/categories/`](file:///c:/wamp64/www/laravel/inventatirio/resources/views/admin/categories) | Bloquea el borrado si la categoría tiene productos asociados (`$category->products()->exists()`). |
 | **Productos** | [`ProductController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/ProductController.php) | [`ProductTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/ProductTable.php) | [`resources/views/admin/products/`](file:///c:/wamp64/www/laravel/inventatirio/resources/views/admin/products) | Bloquea si tiene movimientos en inventario (`inventories`) o transacciones (`productables`). Elimina fotos en disco al borrar. |
 | **Clientes** | [`CustomerController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/CustomerController.php) | [`CustomerTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/CustomerTable.php) | [`resources/views/admin/customers/`](file:///c:/wamp64/www/laravel/inventatirio/resources/views/admin/customers) | Bloquea si el cliente tiene cotizaciones (`quotes`) o ventas (`sales`) registradas. |
 | **Proveedores** | [`SupplierController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/SupplierController.php) | [`SupplierTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/SupplierTable.php) | [`resources/views/admin/suppliers/`](file:///c:/wamp64/www/laravel/inventatirio/resources/views/admin/suppliers) | Bloquea si el proveedor tiene órdenes de compra (`purchaseOrders`) o compras (`purchases`) activas. |
 | **Almacenes** | [`WarehouseController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/WarehouseController.php) | [`WarehouseTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/WarehouseTable.php) | [`resources/views/admin/warehouses/`](file:///c:/wamp64/www/laravel/inventatirio/resources/views/admin/warehouses) | Bloquea si el almacén tiene registros de stock en kardex (`inventories()->exists()`). |
+
+### B. Módulos Transaccionales y Operativos (Livewire 3 + Alpine.js + WireUI)
+| Módulo | Controlador | Datatable Livewire | Componente de Creación | Características Clave |
+| :--- | :--- | :--- | :--- | :--- |
+| **Órdenes de Compra** | [`PurchaseOrderController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/PurchaseOrderController.php) | [`PurchaseOrderTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/PurchaseOrderTable.php) | [`PurchaseOrderCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/PurchaseOrderCreate.php) | Búsqueda asíncrona de proveedores y productos; correlativo automático; cálculo reactivo de subtotal y total con Alpine. |
+| **Compras** | [`PurchaseController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/PurchaseController.php) | [`PurchaseTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/PurchaseTable.php) | [`PurchaseCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/PurchaseCreate.php) | Entrada directa a almacén o a partir de una orden de compra aprobada; asignación a almacén específico. |
+| **Cotizaciones** | [`QuoteController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/QuoteController.php) | [`QuoteTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/QuoteTable.php) | [`QuoteCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/QuoteCreate.php) | Emisión comercial con tipos de comprobante (factura/boleta), selección reactiva de cliente y detalles de productos. |
+| **Ventas** | [`SaleController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/SaleController.php) | [`SaleTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/SaleTable.php) | [`SaleCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/SaleCreate.php) | Venta directa o importación desde cotización previa (`api.quotes.index`); asignación de almacén de salida. |
+| **Movimientos** | [`MovementController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/MovementController.php) | [`MovementTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/MovementTable.php) | [`MovementCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/MovementCreate.php) | Ajustes manuales (1: Ingreso, 2: Salida) con filtro reactivo de motivos (`wire:key="reasons-select-{{ $type }}"`). |
+| **Transferencias** | [`TransferController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/TransferController.php) | [`TransferTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/TransferTable.php) | [`TransferCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/TransferCreate.php) | Traslado entre dos almacenes con validación de exclusión (`different:origin_warehouse_id`) y reactividad en tiempo real. |
 
 ---
 
@@ -281,15 +321,16 @@ gantt
     Categorías & Productos       :done,    des1, 2026-08-25, 2026-09-20
     Clientes & Proveedores       :done,    des2, 2026-09-20, 2026-10-03
     Almacenes & Identidades      :done,    des3, 2026-10-03, 2026-10-04
-    section Fase 2: Compras y Abastecimiento
-    Órdenes de Compra            :active,  des4, 2026-10-05, 2026-10-12
-    Recepción de Compras         :         des5, 2026-10-12, 2026-10-19
-    section Fase 3: Ventas y Clientes
-    Cotizaciones                 :         des6, 2026-10-19, 2026-10-26
-    Ventas y Facturación         :         des7, 2026-10-26, 2026-11-02
+    section Fase 2: Compras y Abastecimiento (Completada)
+    Órdenes de Compra            :done,    des4, 2026-10-05, 2026-10-12
+    Recepción de Compras         :done,    des5, 2026-10-12, 2026-10-19
+    section Fase 3: Ventas y Clientes (Completada)
+    Cotizaciones                 :done,    des6, 2026-10-19, 2026-10-26
+    Ventas y Facturación         :done,    des7, 2026-10-26, 2026-11-02
     section Fase 4: Kardex e Inventario
-    Movimientos (Entradas/Salidas):        des8, 2026-11-02, 2026-11-09
-    Transferencias entre Almacenes:       des9, 2026-11-09, 2026-11-16
+    Movimientos (Entradas/Salidas):done,   des8, 2026-11-02, 2026-11-05
+    Transferencias entre Almacenes:done,   des9, 2026-11-05, 2026-11-09
+    Libro Kardex (En curso)       :active, des10, 2026-11-09, 2026-11-16
 ```
 
 - [x] **Fase 1: Catálogos y Entidades Base**
@@ -298,13 +339,13 @@ gantt
   - [x] Clientes con tipo de documento
   - [x] Proveedores con tipo de documento
   - [x] Almacenes físicos
-- [ ] **Fase 2: Gestión de Compras**
-  - [ ] Módulo de Órdenes de Compra (`purchase_orders` + tabla pivote `productables`)
-  - [ ] Recepción de Compras y registro de costo (`purchases`)
-- [ ] **Fase 3: Gestión de Ventas**
-  - [ ] Cotizaciones para clientes (`quotes`)
-  - [ ] Registro de Ventas (`sales`)
+- [x] **Fase 2: Gestión de Compras**
+  - [x] Módulo de Órdenes de Compra (`purchase_orders` + tabla pivote `productables`)
+  - [x] Recepción de Compras y asignación a almacén (`purchases`)
+- [x] **Fase 3: Gestión de Ventas**
+  - [x] Cotizaciones para clientes con exportación (`quotes`)
+  - [x] Registro de Ventas desde cotización o directas (`sales`)
 - [ ] **Fase 4: Control de Stock e Inventario Físico (Kardex)**
-  - [ ] Movimientos manuales de inventario por motivos (`movements` + `reasons`)
-  - [ ] Transferencias entre almacenes (`transfers`)
-  - [ ] Consulta y balance de Kardex general (`inventories`)
+  - [x] Movimientos manuales de inventario por motivos (`movements` + `reasons`)
+  - [x] Transferencias entre almacenes con control reactivo (`transfers`)
+  - [ ] Registro automático de balances y visualización de Kardex valorizado (`inventories`)

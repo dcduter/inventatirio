@@ -55,7 +55,13 @@ graph TD
 | **Clientes** | `/admin/customers` | Registro de clientes con selección de tipo de documento (`identities`), validación de duplicados y protección de borrado si tienen cotizaciones o ventas. |
 | **Proveedores** | `/admin/suppliers` | Registro de proveedores de mercancía con documento de identidad y validación referencial en órdenes de compra. |
 | **Almacenes** | `/admin/warehouses` | Administración de sedes y almacenes físicos para la custodia del inventario. |
-| **Órdenes de Compra** | `/admin/purchase-orders` | *(En desarrollo)* Listado y formulario de creación. Por ahora solo tiene las rutas `index` y `create`. |
+| **Órdenes de Compra** | `/admin/purchase-orders` | Creación interactiva de órdenes de compra a proveedores con cálculo reactivo de ítems en Alpine.js y tabla de seguimiento. |
+| **Compras** | `/admin/purchases` | Registro de recepción de compras con ingreso a almacén específico y asociación polimórfica en `productables`. |
+| **Cotizaciones** | `/admin/quotes` | Emisión de cotizaciones a clientes con numeración correlativa y detalle de productos. |
+| **Ventas** | `/admin/sales` | Facturación y despacho de mercancía; permite facturar directamente o convertir cotizaciones previas. |
+| **Movimientos** | `/admin/movements` | Registro de ingresos y salidas manuales de stock clasificados por motivo (`reasons`) con filtros asíncronos dependientes. |
+| **Transferencias** | `/admin/transfers` | Traslado de mercancía entre almacenes con validación cruzada reactiva (`different:origin_warehouse_id`). |
+| **Kardex (Inventarios)** | `/admin/kardex` | *(En desarrollo)* Registro de entradas, salidas y saldos físicos y valorizados por almacén y producto. |
 
 ---
 
