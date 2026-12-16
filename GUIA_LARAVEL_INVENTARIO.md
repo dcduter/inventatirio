@@ -274,11 +274,28 @@ Todos los módulos se gestionan desde el panel administrativo en [routes/admin.p
 | Módulo | Controlador | Datatable Livewire | Componente de Creación | Características Clave |
 | :--- | :--- | :--- | :--- | :--- |
 | **Órdenes de Compra** | [`PurchaseOrderController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/PurchaseOrderController.php) | [`PurchaseOrderTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/PurchaseOrderTable.php) | [`PurchaseOrderCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/PurchaseOrderCreate.php) | Búsqueda asíncrona de proveedores y productos; correlativo automático; cálculo reactivo de subtotal y total con Alpine. |
-| **Compras** | [`PurchaseController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/PurchaseController.php) | [`PurchaseTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/PurchaseTable.php) | [`PurchaseCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/PurchaseCreate.php) | Entrada directa a almacén o a partir de una orden de compra aprobada; asignación a almacén específico. |
+| **Compras** | [`PurchaseController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/PurchaseController.php) | [`PurchaseTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/PurchaseTable.php) | [`PurchaseCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/PurchaseCreate.php) | Entrada directa a almacén o desde orden de compra; genera automáticamente el registro de entrada en Kardex (`detail: compra`). |
 | **Cotizaciones** | [`QuoteController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/QuoteController.php) | [`QuoteTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/QuoteTable.php) | [`QuoteCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/QuoteCreate.php) | Emisión comercial con tipos de comprobante (factura/boleta), selección reactiva de cliente y detalles de productos. |
-| **Ventas** | [`SaleController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/SaleController.php) | [`SaleTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/SaleTable.php) | [`SaleCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/SaleCreate.php) | Venta directa o importación desde cotización previa (`api.quotes.index`); asignación de almacén de salida. |
-| **Movimientos** | [`MovementController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/MovementController.php) | [`MovementTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/MovementTable.php) | [`MovementCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/MovementCreate.php) | Ajustes manuales (1: Ingreso, 2: Salida) con filtro reactivo de motivos (`wire:key="reasons-select-{{ $type }}"`). |
-| **Transferencias** | [`TransferController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/TransferController.php) | [`TransferTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/TransferTable.php) | [`TransferCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/TransferCreate.php) | Traslado entre dos almacenes con validación de exclusión (`different:origin_warehouse_id`) y reactividad en tiempo real. |
+| **Ventas** | [`SaleController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/SaleController.php) | [`SaleTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/SaleTable.php) | [`SaleCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/SaleCreate.php) | Venta directa o desde cotización; genera automáticamente la salida en Kardex (`detail: Venta`) al costo promedio actual. |
+| **Movimientos** | [`MovementController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/MovementController.php) | [`MovementTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/MovementTable.php) | [`MovementCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/MovementCreate.php) | Ajustes manuales (1: Ingreso, 2: Salida); registra en Kardex con motivo y bloquea almacén si ya hay productos agregados. |
+| **Transferencias** | [`TransferController`](file:///c:/wamp64/www/laravel/inventatirio/app/Http/Controllers/Admin/TransferController.php) | [`TransferTable`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/TransferTable.php) | [`TransferCreate`](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/TransferCreate.php) | Traslado entre dos almacenes con validación cruzada reactiva (`different:origin_warehouse_id`); descuenta stock en origen (`registerExit`) e ingresa en destino (`registerEntry`). |
+
+### C. Arquitectura del Kardex Valorizado (`KardexService` + Facade `Kardex`)
+La lógica de inventario está centralizada en [`KardexService`](file:///c:/wamp64/www/laravel/inventatirio/app/Services/KardexService.php), registrada en el contenedor desde [`AppServiceProvider`](file:///c:/wamp64/www/laravel/inventatirio/app/Providers/AppServiceProvider.php) y expuesta mediante el Facade [`App\Facades\Kardex`](file:///c:/wamp64/www/laravel/inventatirio/app/Facades/Kardex.php).
+
+Cada transacción física (`Purchase`, `Sale`, `Movement`, `Transfer`) asienta su historial mediante la relación polimórfica `inventories()` (`morphMany(Inventory::class, 'inventoryable')`) usando el método de **costo promedio ponderado**:
+
+1. **`Kardex::getLastRecord($productId, $warehouseId)`:**
+   * Consulta el último registro de `inventories` por producto y almacén (`latest('id')->first()`).
+   * Retorna `quantity`, `cost`, `total` y `date` (con fallback a `0` si no existen movimientos previos).
+2. **`Kardex::registerEntry($model, $product, $warehouseId, $detail)` *(Compras, Ingresos y Destino de Transferencias)*:**
+   * Cantidad: `$newQuantityBalance = $lastRecord['quantity'] + $product['quantity']`
+   * Total: `$newTotalBalance = $lastRecord['total'] + ($product['quantity'] * $product['price'])`
+   * Costo promedio ponderado: `$newCostBalance = $newTotalBalance / ($newQuantityBalance ?: 1)`
+3. **`Kardex::registerExit($model, $product, $warehouseId, $detail)` *(Ventas, Egresos y Origen de Transferencias)*:**
+   * Cantidad: `$newQuantityBalance = $lastRecord['quantity'] - $product['quantity']`
+   * Total: `$newTotalBalance = $lastRecord['total'] - ($product['quantity'] * $lastRecord['cost'])`
+   * Costo de salida: Se valúa al costo promedio vigente (`$lastRecord['cost']`).
 
 ---
 
@@ -348,4 +365,5 @@ gantt
 - [ ] **Fase 4: Control de Stock e Inventario Físico (Kardex)**
   - [x] Movimientos manuales de inventario por motivos (`movements` + `reasons`)
   - [x] Transferencias entre almacenes con control reactivo (`transfers`)
-  - [ ] Registro automático de balances y visualización de Kardex valorizado (`inventories`)
+  - [x] Servicio centralizado `KardexService` + Facade `Kardex` integrado en Compras, Ventas, Movimientos y Transferencias
+  - [ ] Consulta y visualización de Kardex valorizado (`inventories`)

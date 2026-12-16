@@ -6,7 +6,9 @@ use App\Models\Product;
 use App\Models\Quote; // cambio por IA
 use App\Models\Sale; // cambio por IA
 use Livewire\Component;
-
+use App\Models\Inventory;
+use App\Services\KardexService;
+use App\Facades\Kardex;
 class SaleCreate extends Component
 {
      // se define las propiedades de la tabla purchases para crear una compra
@@ -193,6 +195,34 @@ class SaleCreate extends Component
                 'price'    => $product['price'],                        // Precio unitario de compra
                 'subtotal' => $product['quantity'] * $product['price'], // Subtotal (cantidad * precio)
             ]);  
+
+                    /*              KARDEX                   */
+             // cambio por IA: Comentarios línea por línea del cálculo de saldos para la salida en Kardex
+           /*   $lastRecord = Inventory::where('product_id', $product['id']) // Consulta movimientos del producto actual
+                    ->where('warehouse_id', $this->warehouse_id)          // Filtra solo por el almacén de la venta
+                    ->latest('id')                                        // Ordena del más reciente al más antiguo
+                    ->first();                                            // Toma el último registro (saldo actual)
+              $lastQuantityBalance = $lastRecord?->quantity_balance ?? 0; // Obtiene la cantidad en stock anterior (0 si no hay registros)
+              $lastTotalBalance = $lastRecord?->total_balance ?? 0;       // Obtiene el valor total en stock anterior (0 si no hay registros)
+              $lastCostBalance = $lastRecord?->cost_balance ?? 0;       // Obtiene el costo promedio anterior (0 si no hay registros)
+
+              $newQuantityBalance = $lastQuantityBalance - $product['quantity']; // Resta la cantidad vendida al stock anterior
+              $newTotalBalance = $lastTotalBalance - ($product['quantity'] * $lastCostBalance); // Resta el valor de la salida al total anterior
+              $newCostBalance = $newTotalBalance / ($newQuantityBalance ?: 1); // Calcula el nuevo costo promedio (usa 1 si el stock queda en 0 para evitar división por cero)
+
+              $sale->inventories()->create([
+                       'detail' => 'Venta',
+                    'quantity_out'=> $product['quantity'],
+                    'cost_out' => $lastCostBalance,
+                    'total_out' => $product['quantity'] * $lastCostBalance,
+                    'quantity_balance' => $newQuantityBalance,
+                    'cost_balance' => $newCostBalance,
+                    'total_balance' => $newTotalBalance,
+                    'product_id' => $product['id'],
+                    'warehouse_id' => $this->warehouse_id,
+              ]); */
+              Kardex::registerExit($sale,$product,$this->warehouse_id,'Venta');
+
         }
 
         // sesion flash

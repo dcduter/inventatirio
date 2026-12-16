@@ -7,6 +7,8 @@ use App\Models\Purchase;
 use App\Models\Inventory;
 use App\Models\PurchaseOrder;
 use Livewire\Component;
+use App\Services\KardexService;
+use App\Facades\Kardex;
 
 class PurchaseCreate extends Component
 {
@@ -101,8 +103,10 @@ class PurchaseCreate extends Component
         // validacion que exista el producto
         $this->validate([
             'product_id' => 'required|exists:products,id',
+            'warehouse_id' => 'required|exists:warehouses,id',
         ],[],[
-            'product_id' => 'producto'
+            'product_id' => 'producto',
+            'warehouse_id' => 'almacen',
         ]);
 
         // se pregunta si el producto ya existe en el array products
@@ -124,13 +128,18 @@ class PurchaseCreate extends Component
         // se busca en la base de datos
         $product = Product::find($this->product_id);
 
+        $lastRecord = Kardex::getlastRecord(
+            $product->id,
+            $this->warehouse_id
+        );
+
         // se agrega dentro de array products
         $this->products[] = [
             'id' => $product->id,
             'name' => $product->name,
             'quantity' => 1,
-            'price' => 0,
-            'subtotal' => 0,
+            'price' => $lastRecord['cost'],
+            'subtotal' => $lastRecord['cost'],
         ];
         // limpiar el campo product_id
         $this->reset('product_id');
@@ -192,47 +201,8 @@ class PurchaseCreate extends Component
                     ]);  
                 
                 /*              KARDEX                   */
-                $lastRecord = Inventory::where('product_id', $product['id']) // filtrado por el producto
-                    ->where('warehouse_id', $this->warehouse_id) // filtrar por producto y almacen
-                    ->latest('id') // se ordena por el id
-                    ->first();     // obtener el ultimo registro
-        
-                $lastQuantityBalance = $lastRecord?->quantity_balance ?? 0;  // pregunta si no el null si no le asigna el valor de 0
-                $lastTotalBalance = $lastRecord?->total_balance ?? 0; // 
 
-                $newQuantityBalance = $lastQuantityBalance + $product['quantity'];
-                $newTotalBalance = $lastTotalBalance + ($product['quantity'] * $product['price']);
-                $newCostBalance =  $newTotalBalance / $newQuantityBalance;
-
-                // Inventory::create([
-                //     'detail' => 'compra',
-                //     'quantity_in' => $product['quantity'],
-                //     'cost_in' => $product['price'],
-                //     'total_in' => $product['quantity'] * $product['price'],
-                //     'quantity_balance' => $newQuantityBalance,
-                //     'cost_balance' => $newCostBalance,
-                //     'total_balance' => $newTotalBalance,
-                //     'product_id' => $product ['id'],
-                //     'warehouse_id' => $this->warehouse_id,
-                //     'inventoryable_type' => Purchase::class,        // Type of the parent model (Purchase)
-                //     'inventoryable_id' => $purchase->id,    
-
-                    
-                      
-                // ]);
-
-                $purchase->inventories()->create([
-                    'detail' => 'compra',
-                    'quantity_in'=> $product['quantity'],
-                    'cost_in' => $product['price'],
-                    'total_in' => $product['quantity'] * $product['price'],
-                    'quantity_balance' => $newQuantityBalance,
-                    'cost_balance' => $newCostBalance,
-                    'total_balance' => $newTotalBalance,
-                    'product_id' => $product['id'],
-                    'warehouse_id' => $this->warehouse_id,
-
-                ]);
+            kardex::registerEntry($purchase, $product, $this->warehouse_id, 'Compra');
      } 
     
         // sesion flash

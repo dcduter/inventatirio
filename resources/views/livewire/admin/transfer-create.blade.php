@@ -1,4 +1,4 @@
-<div x-data="{ products: @entangle('products'),
+<div x-data="{ products: @entangle('products').live,
 
     total: @entangle('total'),
     
@@ -42,6 +42,7 @@
                         option-value="id"
                         option-label="name"
                         option-description="location"
+                        :disabled="count($products)"
                  />
                  <x-wire-select 
                         wire:key="destination-warehouse-{{ $origin_warehouse_id }}" {{-- para que no se repita el almacen de origen con el de destino --}}

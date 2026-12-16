@@ -6,6 +6,9 @@ use App\Models\Product;
 // use App\Models\Quote;
 use App\Models\Movement;
 use Livewire\Component;
+use App\Models\Inventory;
+use App\Services\KardexService;
+use App\Facades\Kardex;
 
 class MovementCreate extends Component
 {
@@ -73,8 +76,10 @@ class MovementCreate extends Component
         // validacion que exista el producto
         $this->validate([
             'product_id' => 'required|exists:products,id',
+            'warehouse_id' => 'required|exists:warehouses,id', // cambio por IA: corregido nombre de tabla y columna (warehouses,id)
         ],[],[
-            'product_id' => 'producto'
+            'product_id' => 'producto',
+            'warehouse_id' => 'almacén', // cambio por IA: nombre amigable para el mensaje de validación
         ]);
 
         // se pregunta si el producto ya existe en el array products
@@ -95,14 +100,21 @@ class MovementCreate extends Component
         
         // se busca en la base de datos
         $product = Product::find($this->product_id);
+        $lastRecord = Inventory::where('product_id', $product->id)
+                ->where('warehouse_id', $this->warehouse_id)
+                ->latest('id')
+                ->first(); 
+
+        $costBalance = $lastRecord?->cost_balance ?? 0;
 
         // se agrega dentro de array products
         $this->products[] = [
             'id' => $product->id,
             'name' => $product->name,
             'quantity' => 1,
-            'price' => $product->price,
-            'subtotal' => $product->price,
+            'price' => $costBalance,
+            'subtotal' => $costBalance,
+            
         ];
         // limpiar el campo product_id
         $this->reset('product_id');
@@ -158,7 +170,66 @@ class MovementCreate extends Component
                 'quantity' => $product['quantity'],                     // Cantidad comprada del producto
                 'price'    => $product['price'],                        // Precio unitario de compra
                 'subtotal' => $product['quantity'] * $product['price'], // Subtotal (cantidad * precio)
-            ]);  
+            ]); 
+            
+            /* $lastRecord = Inventory::where('product_id', $product['id'])
+                ->where('warehouse_id', $this->warehouse_id)
+                ->latest('id')
+                ->first();
+            
+             $lastQuantityBalance = $lastRecord?->quantity_balance ?? 0;  // pregunta si no el null si no le asigna el valor de 0
+             $lastTotalBalance = $lastRecord?->total_balance ?? 0; // 
+            //  $lastCostBalance = $lastRecord?->cost_balance ?? 0;   
+           
+
+            if ($this->type == 1){  // ingreso
+                // el ultimo saldo mas lo que entra
+                $newQuantityBalance = $lastQuantityBalance + $product['quantity'];
+                // el ultimo saldo mas el subtotal
+                $newTotalBalance = $lastTotalBalance + ($product['quantity'] * $product['price']);
+                 $newCostBalance = $newTotalBalance / ($newQuantityBalance ?: 1);
+
+                
+                
+                     $movement->inventories()->create([
+                       'detail' => 'Ingreso', // cambio por IA: corregido de 'Venta' a 'Ingreso'
+                    'quantity_in'=> $product['quantity'],
+                    'cost_in' => $product['price'],
+                    'total_in' => $product['quantity'] * $product['price'],
+                    'quantity_balance' => $newQuantityBalance,
+                    'cost_balance' => $newCostBalance,
+                    'total_balance' => $newTotalBalance,
+                    'product_id' => $product['id'],
+                    'warehouse_id' => $this->warehouse_id,
+              ]);
+                
+            }elseif($this->type ==2){ // egreso
+                // se resta el saldo de cantidad
+                $newQuantityBalance = $lastQuantityBalance - $product['quantity'];
+                // se resta el subtotal
+                $newTotalBalance = $lastTotalBalance - ($product['quantity'] * $product['price']);
+                
+                $newCostBalance = $newTotalBalance / ($newQuantityBalance ?: 1);
+
+                     $movement->inventories()->create([
+                       'detail' => 'Salida', // cambio por IA: corregido de 'Venta' a 'Salida'
+                    'quantity_out'=> $product['quantity'],
+                    'cost_out' => $product['price'],
+                    'total_out' => $product['quantity'] * $product['price'],
+                    'quantity_balance' => $newQuantityBalance,
+                    'cost_balance' => $newCostBalance,
+                    'total_balance' => $newTotalBalance,
+                    'product_id' => $product['id'],
+                    'warehouse_id' => $this->warehouse_id,
+              ]);
+            } */
+
+              if($this->type == 1){
+                Kardex::registerEntry($movement, $product, $this->warehouse_id, 'Movimiento de entrada');
+              }elseif($this->type == 2){
+                Kardex::registerExit($movement, $product, $this->warehouse_id, 'Movimiento de salida');
+              } 
+   
         }
 
         // sesion flash

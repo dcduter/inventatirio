@@ -23,6 +23,7 @@ return new class extends Migration
                 ->useCurrent();
 
             $table->foreignId('quote_id')
+                ->nullable() // cambio por IA: permite registrar ventas directas sin cotización previa
                 ->constrained()
                 ->onDelete('cascade');
 

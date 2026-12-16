@@ -226,3 +226,5 @@ images.forEach(function(image) {
 | **Componentes Unificados WireUI** | `<x-wire-card>`, `<x-wire-input>`, `<x-wire-native-select>`, `<x-wire-button>` | Diseño limpio, consistente, accesible y con soporte integrado para validación de errores. |
 | **Notificaciones Flash Estilizadas** | SweetAlert2 (`session()->flash('swal', [...])`) | Mensajes visuales no invasivos con íconos de éxito o advertencia tras cada acción de guardado o borrado. |
 | **Imágenes Optimizadas en Tabla** | `ImageColumn` en [ProductTable.php](file:///c:/wamp64/www/laravel/inventatirio/app/Livewire/Admin/Datatables/ProductTable.php) | Previsualización clara de cada producto con fallback de imagen por defecto. |
+| **Bloqueo Reactivo de Almacén** | `:disabled="count($products) > 0"` con `wire:key` en `MovementCreate` y `TransferCreate` | Impide que el usuario cambie de almacén tras agregar ítems, evitando inconsistencias de stock en Kardex. |
+| **Autollenado de Costo Promedio** | Consulta mediante `Kardex::getLastRecord()` en `MovementCreate` y `TransferCreate` | Sugiere de inmediato el costo ponderado real del almacén origen en salidas y transferencias sin cálculo manual. |

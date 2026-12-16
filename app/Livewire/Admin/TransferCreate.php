@@ -6,6 +6,7 @@ use App\Models\Product;
 // use App\Models\Quote;
 use App\Models\Movement;
 use App\Models\Transfer;
+use App\Facades\Kardex;
 
 use Livewire\Component;
 
@@ -71,8 +72,12 @@ class TransferCreate extends Component
         // validacion que exista el producto
         $this->validate([
             'product_id' => 'required|exists:products,id',
+            'origin_warehouse_id' => 'required|exists:warehouses,id',
+           // 'destination_warehouse_id' => 'required|exists:warehouses,id|different:origin_warehouse_id',
+           
         ],[],[
-            'product_id' => 'producto'
+            'product_id' => 'producto',
+            'origin_warehouse_id' => 'almacen de origen',
         ]);
 
         // se pregunta si el producto ya existe en el array products
@@ -94,13 +99,18 @@ class TransferCreate extends Component
         // se busca en la base de datos
         $product = Product::find($this->product_id);
 
+        $lastRecord = Kardex::getLastRecord(
+            $product->id,
+            $this->origin_warehouse_id
+        );
+
         // se agrega dentro de array products
         $this->products[] = [
             'id' => $product->id,
             'name' => $product->name,
             'quantity' => 1,
-            'price' => $product->price,
-            'subtotal' => $product->price,
+            'price' => $lastRecord['cost'],
+            'subtotal' => $lastRecord['cost'],
         ];
         // limpiar el campo product_id
         $this->reset('product_id');
@@ -154,6 +164,20 @@ class TransferCreate extends Component
                 'price'    => $product['price'],                        // Precio unitario de compra
                 'subtotal' => $product['quantity'] * $product['price'], // Subtotal (cantidad * precio)
             ]);  
+
+            Kardex::registerExit(
+                $transfer,
+                $product,
+                $this->origin_warehouse_id,
+                "Transferencia"
+            );
+
+             Kardex::registerEntry(
+                $transfer,
+                $product,
+                $this->destination_warehouse_id,
+                "Transferencia"
+            );     
         }
 
         // sesion flash

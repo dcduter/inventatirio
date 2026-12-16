@@ -37,4 +37,10 @@ class Transfer extends Model
 
          return $this->morphToMany(Product::class, 'productable')->withPivot('quantity','price','subtotal')->withTimestamps();
        }
+
+       // relacion uno a muchos polimorfica
+     public function inventories ()
+     {
+        return $this->morphMany(Inventory::class, 'inventoryable');
+     }
 }

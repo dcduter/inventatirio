@@ -11,7 +11,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // registrar la instancia
+        $this->app->bind('kardex', function ($app){
+            return new \App\Services\KardexService();
+        } );
     }
 
     /**

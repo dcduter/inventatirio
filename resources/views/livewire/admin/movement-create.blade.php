@@ -1,4 +1,4 @@
-<div x-data="{ products: @entangle('products'),
+<div x-data="{ products: @entangle('products').live,
 
     total: @entangle('total'),
     
@@ -36,15 +36,21 @@
                 <x-wire-input label="Serie" wire:model="serie" placeholder="Seria del comprobante" disabled></x-wire-input>
                 <x-wire-input label="Correlative" wire:model="correlative" placeholder="Correlativo del comprobante" disabled></x-wire-input>
                 <x-wire-input label="Fecha" wire:model="date" type="date"></x-wire-input>
+
+
                 
-                 <x-wire-select class="lg:col-span-2" label="Almacenes" wire:model="warehouse_id" placeholder="Seleccionar almacenes" :async-data="[
+                 <x-wire-select class="lg:col-span-2"
+                        wire:key="warehouse-select-{{ count($products) > 0 ? 'disabled' : 'enabled' }}" {{-- cambio por IA: fuerza a WireUI a actualizar el estado disabled --}}
+                        label="Almacenes" wire:model="warehouse_id" placeholder="Seleccionar almacenes" :async-data="[
                             'api' =>route('api.warehouses.index'),
                             'method' => 'POST',
                         ]"
                         option-value="id"
                         option-label="name"
                         option-description="location"
-                />
+                        :disabled="count($products) > 0" {{-- cambio por IA: corregido de ':disable' a ':disabled' --}}
+                 />
+                
                  <x-wire-select class="lg:col-span-2" 
                     wire:key="reason-select-{{ $type }}"   {{-- esto hace que se recargue el select cuando cambia el tipo --}}
                     label="Motivo" wire:model="reason_id" placeholder="Seleccionar motivo" :async-data="[
@@ -87,7 +93,7 @@
                     <tr class="text-gray-700 border-y bg-blue-50">
                         <th class="py-2 px-4">Producto</th>
                         <th class="py-2 px-4">Cantidad</th>
-                        <th class="py-2 px-4">Precio</th>
+                        <th class="py-2 px-4">Precio costo</th>
                         <th class="py-2 px-4">Subtotal</th>
                         <th class="py-2 px-4"></th>
                         

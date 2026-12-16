@@ -37,4 +37,8 @@ class Movement extends Model
 
          return $this->morphToMany(Product::class, 'productable')->withPivot('quantity','price','subtotal')->withTimestamps();
        }
+       // relacion de uno a muchos polimorfica
+    public function inventories (){
+        return $this->morphMany(Inventory::class, 'inventoryable'); // cambio por IA: corregido 'morpMany' por 'morphMany'
+    }
 }

@@ -68,6 +68,7 @@
                         option-value="id"
                         option-label="name"
                         option-description="location"
+                        :disable="count($products)"
                     />
                 </div>
                 

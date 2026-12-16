@@ -60,8 +60,8 @@ graph TD
 | **Cotizaciones** | `/admin/quotes` | Emisión de cotizaciones a clientes con numeración correlativa y detalle de productos. |
 | **Ventas** | `/admin/sales` | Facturación y despacho de mercancía; permite facturar directamente o convertir cotizaciones previas. |
 | **Movimientos** | `/admin/movements` | Registro de ingresos y salidas manuales de stock clasificados por motivo (`reasons`) con filtros asíncronos dependientes. |
-| **Transferencias** | `/admin/transfers` | Traslado de mercancía entre almacenes con validación cruzada reactiva (`different:origin_warehouse_id`). |
-| **Kardex (Inventarios)** | `/admin/kardex` | *(En desarrollo)* Registro de entradas, salidas y saldos físicos y valorizados por almacén y producto. |
+| **Transferencias** | `/admin/transfers` | Traslado de mercancía entre almacenes con validación cruzada reactiva (`different:origin_warehouse_id`), registro automático de salida en origen y entrada en destino vía `Kardex`. |
+| **Kardex (Inventarios)** | `/admin/kardex` | *(En desarrollo)* Servicio centralizado (`KardexService` + Facade `Kardex`) con método promedio ponderado integrado en Compras, Ventas, Movimientos y Transferencias; vista de reporte en construcción. |
 
 ---
 
@@ -99,7 +99,8 @@ sequenceDiagram
 | :--- | :--- | :--- |
 | **Rutas** | `routes/web.php`, `routes/admin.php` | `web.php` redirige `/` a `/admin`. `admin.php` se registra en `bootstrap/app.php` con prefijo `/admin`, nombre `admin.` y middleware `auth`. |
 | **Controladores** | `app/Http/Controllers/Admin/` | CRUD RESTful con `Route::resource`: validan datos (`$request->validate`), guardan con Eloquent y devuelven mensajes con `session()->flash('swal', ...)`. |
-| **Modelos** | `app/Models/` | Eloquent: relaciones entre productos, categorías, inventario, compras, ventas, etc. (incluye relaciones polimórficas con `productables` e `images`). |
+| **Modelos** | `app/Models/` | Eloquent: relaciones entre productos, categorías, inventario, compras, ventas, etc. (incluye relaciones polimórficas con `productables`, `inventories` e `images`). |
+| **Servicios y Facades** | `app/Services/`, `app/Facades/` | Lógica de negocio reutilizable desacoplada (ej. `KardexService` expuesto mediante el Facade `Kardex`, registrado en `AppServiceProvider`). |
 | **Tablas Livewire** | `app/Livewire/Admin/Datatables/` | Tablas con búsqueda, orden y paginación sin recargar la página. |
 | **Vistas** | `resources/views/admin/` | Usan el componente `<x-admin-layout>` (layout `layouts/admin.blade.php`) que incluye navbar, sidebar y breadcrumb. |
 | **Migraciones y Seeders** | `database/` | Crean las tablas y llenan datos de prueba (usuario admin, clientes, proveedores, productos). |
