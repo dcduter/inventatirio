@@ -60,6 +60,9 @@ class KardexService {
             'product_id' => $product['id'],
             'warehouse_id' => $warehouseId,
         ]);
+
+        Product::where('id', $product['id'])
+            ->increment('stock', $product['quantity']);
     }
 
     /**
@@ -92,5 +95,7 @@ class KardexService {
             'product_id' => $product['id'],
             'warehouse_id' => $warehouseId,
         ]);
+          Product::where('id', $product['id'])
+            ->decrement('stock', $product['quantity']);
     }
 }

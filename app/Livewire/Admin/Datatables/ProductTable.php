@@ -38,6 +38,8 @@ class ProductTable extends DataTableComponent
                 ->sortable(),
             Column::make("Precio", "price")
                 ->sortable(),
+            Column::make("Stock", "stock")
+                ->sortable(),
             Column::make("Acciones", "id")
                 ->label(function ($row) {
                     return view('admin.products.actions', ['product' => $row]);
